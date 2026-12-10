@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google-site-verification" content="znBbMJiKgIXEEOti18Kv8GcLXZEuxScAFRUuFiycrlA" />
+    <title>中转站模型检测：API 降智、掺水自测工具</title>
+    <meta name="description" content="在浏览器里直接测试大模型 API 中转站：每次随机生成有标准答案的题目，对比正确率、首字延迟、输出速度、输入 token 计数和接口兼容性，支持两个端点同题对比。密钥只在本地浏览器使用。">
+    <meta name="keywords" content="中转站检测, API 降智, 模型掺水, 中转站真假, Claude API 中转, OpenAI 兼容接口, new-api, one-api, 模型检测">
+    <link rel="canonical" href="https://arismemo.github.io/antigravity-proxy-landing/check.html">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta property="og:title" content="中转站模型检测：API 降智、掺水自测工具">
+    <meta property="og:description" content="随机生成有标准答案的题目，两个端点同题对比正确率、速度和 token 计数。纯前端，密钥不经过第三方服务器。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://arismemo.github.io/antigravity-proxy-landing/check.html">
+    <meta property="og:image" content="https://arismemo.github.io/antigravity-proxy-landing/og_image.png">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "中转站模型检测",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "All",
+      "description": "在浏览器里直接测试大模型 API 中转站的正确率、速度、token 计数和接口兼容性。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+    }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="534624a0-37f6-4d8e-a08b-5ac62aa3c696"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        .field { width: 100%; background: rgb(15 23 42); border: 1px solid rgb(51 65 85); border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; color: rgb(226 232 240); }
+        .field:focus { outline: none; border-color: rgb(96 165 250); }
+        .field:disabled { opacity: 0.4; }
+        pre.answer { white-space: pre-wrap; word-break: break-word; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-300">
+
+    <nav class="border-b border-slate-800 px-6 py-4">
+        <div class="max-w-5xl mx-auto flex items-center justify-between text-sm">
+            <a href="./" class="text-slate-400 hover:text-white transition-colors">← 返回首页</a>
+            <a href="guide.html" class="text-blue-400 hover:text-blue-300 transition-colors">Antigravity 报错排查指南 →</a>
+        </div>
+    </nav>
+
+    <main class="max-w-5xl mx-auto px-6 py-10 space-y-8">
+
+        <header class="space-y-3">
+            <h1 class="text-3xl font-extrabold text-white">中转站模型检测</h1>
+            <p class="text-sm text-slate-400 leading-relaxed max-w-3xl">
+                怀疑中转站把模型换成了便宜的，或者质量时好时坏？这个工具每次用随机种子生成一组有标准答案的题目，从你的浏览器直接调用你填写的接口，统计正确率、首字延迟、输出速度、固定文本的输入 token 计数和接口字段是否完整。最有参考价值的用法是两个端点做同题对比，比如官方接口和中转站，或者两家中转站。
+            </p>
+            <p class="text-xs text-slate-500">一次检测每个端点大约发 12 次请求，费用按你的端点计费。</p>
+        </header>
+
+        <section class="space-y-4" aria-label="检测设置">
+            <div class="grid md:grid-cols-2 gap-4">
+                <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-5 space-y-3" id="card-a">
+                    <h2 class="text-sm font-semibold text-white">端点 A</h2>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="col-span-1 text-xs text-slate-400 space-y-1"><span>接口格式</span>
+                            <select id="a-proto" class="field">
+                                <option value="openai">OpenAI 兼容</option>
+                                <option value="anthropic">Anthropic</option>
+                            </select>
+                        </label>
+                        <label class="col-span-2 text-xs text-slate-400 space-y-1"><span>模型名</span>
+                            <input id="a-model" class="field" placeholder="例如 claude-opus-4-5" autocomplete="off">
+                        </label>
+                    </div>
+                    <label class="block text-xs text-slate-400 space-y-1"><span>接口地址</span>
+                        <input id="a-base" class="field" placeholder="例如 https://api.example.com 或 https://api.example.com/v1" autocomplete="off">
+                    </label>
+                    <label class="block text-xs text-slate-400 space-y-1"><span>API 密钥</span>
+                        <input id="a-key" type="password" class="field" placeholder="sk-..." autocomplete="off">
+                    </label>
+                </div>
+
+                <div class="bg-slate-900/50 border border-slate-800 rounded-xl p-5 space-y-3" id="card-b">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-semibold text-white">端点 B（可选）</h2>
+                        <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer">
+                            <input id="compare" type="checkbox" class="accent-purple-500"> 同题对比
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="col-span-1 text-xs text-slate-400 space-y-1"><span>接口格式</span>
+                            <select id="b-proto" class="field">
+                                <option value="openai">OpenAI 兼容</option>
+                                <option value="anthropic">Anthropic</option>
+                            </select>
+                        </label>
+                        <label class="col-span-2 text-xs text-slate-400 space-y-1"><span>模型名</span>
+                            <input id="b-model" class="field" placeholder="通常和 A 填同一个模型" autocomplete="off">
+                        </label>
+                    </div>
+                    <label class="block text-xs text-slate-400 space-y-1"><span>接口地址</span>
+                        <input id="b-base" class="field" placeholder="例如官方接口 https://api.anthropic.com" autocomplete="off">
+                    </label>
+                    <label class="block text-xs text-slate-400 space-y-1"><span>API 密钥</span>
+                        <input id="b-key" type="password" class="field" placeholder="sk-..." autocomplete="off">
+                    </label>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-end gap-4">
+                <label class="text-xs text-slate-400 space-y-1"><span>题目种子</span>
+                    <div class="flex gap-2">
+                        <input id="seed" type="number" min="1" max="999999" class="field w-32">
+                        <button id="reseed" type="button" class="text-xs px-3 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300">换一组</button>
+                    </div>
+                </label>
+                <label class="text-xs text-slate-400 space-y-1"><span>轮数</span>
+                    <select id="rounds" class="field w-36">
+                        <option value="1">1 轮（9 题）</option>
+                        <option value="2">2 轮（18 题）</option>
+                        <option value="3">3 轮（27 题）</option>
+                    </select>
+                </label>
+                <label class="flex items-center gap-2 text-xs text-slate-400 cursor-pointer pb-2">
+                    <input id="remember" type="checkbox" class="accent-blue-500"> 在本机浏览器记住密钥
+                </label>
+                <div class="flex gap-2 ml-auto">
+                    <button id="stop" type="button" class="hidden px-5 py-2.5 rounded-xl text-sm font-semibold border border-slate-700 text-slate-300 hover:border-red-500/60">停止</button>
+                    <button id="start" type="button" class="px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 shadow-lg">开始检测</button>
+                </div>
+            </div>
+            <p id="form-error" class="text-sm text-red-400 hidden"></p>
+        </section>
+
+        <section id="progress" class="hidden space-y-2" aria-live="polite">
+            <div class="w-full bg-slate-800 rounded-full h-2"><div id="progress-bar" class="bg-blue-500 h-2 rounded-full transition-all" style="width:0%"></div></div>
+            <p id="progress-text" class="text-xs text-slate-500"></p>
+        </section>
+
+        <section id="results" class="hidden space-y-6">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xl font-bold text-white">检测结果</h2>
+                <button id="copy" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-slate-700 hover:border-slate-500 text-slate-300">复制为 Markdown</button>
+            </div>
+            <div id="summary" class="overflow-x-auto"></div>
+            <div>
+                <h3 class="text-sm font-semibold text-white mb-2">逐题结果</h3>
+                <p class="text-xs text-slate-500 mb-3">点开每一题可以看题目原文和模型的完整回答。</p>
+                <div id="details" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <hr class="border-slate-800">
+
+        <section class="space-y-4 text-sm leading-relaxed">
+            <h2 class="text-xl font-bold text-white">怎么看结果</h2>
+            <p><span class="text-white font-medium">正确率是相对指标。</span>题目是按种子随机生成的，同一个种子在两个端点上题目完全相同。先用官方接口或你信得过的端点跑一遍，再跑待查的中转站，差距明显才说明问题。单次结果有随机波动，建议换两三个种子重复。</p>
+            <p><span class="text-white font-medium">输入 token 计数看的是分词器。</span>工具会发送一段固定的中英文、代码和符号混合文本，记录接口返回的输入 token 数。不同厂家的模型分词方式不同，算出来的数一般不一样。同一个模型名在两个端点上这个数差得多，说明背后的模型不同，或者中转站在请求里加了额外内容，两种情况都值得追问。</p>
+            <p><span class="text-white font-medium">返回的模型名和自报身份只能作参考。</span>中转站可以改写返回字段，模型也经常答错自己是谁。</p>
+            <p><span class="text-white font-medium">速度只适合同时段对比。</span>首字延迟和输出速度受你的网络、对方负载和是否开启思考影响很大。</p>
+            <p><span class="text-white font-medium">提示“请求没有成功发出”时</span>，多半是这个端点不允许网页直接跨域调用（CORS）。这种端点在浏览器里测不了，可以在终端用 curl 发同样的请求。Anthropic 官方接口支持浏览器直连，工具已经带上了它要求的请求头。</p>
+        </section>
+
+        <section class="space-y-3 text-sm leading-relaxed">
+            <h2 class="text-xl font-bold text-white">隐私说明</h2>
+            <p>这是一个纯静态页面，没有后端。接口地址和密钥只存在当前页面的内存里，请求从你的浏览器直接发到你填写的地址。勾选“在本机浏览器记住密钥”时，密钥会保存在本机浏览器的 localStorage 里，不勾选只记住地址和模型名。</p>
+            <p>页面用 Umami 统计访问量和检测次数，只记录接口格式、是否对比和轮数，不上报接口地址、密钥、模型名和回答内容。页面源码在 <a href="https://github.com/Arismemo/antigravity-proxy-landing/blob/main/check.html" class="text-blue-400 hover:text-blue-300" target="_blank" rel="noopener noreferrer">GitHub</a> 上公开，可以自己检查。</p>
+        </section>
+    </main>
+
+    <footer class="border-t border-slate-800 px-6 py-6 text-center text-xs text-slate-600">
+        <p>© 2026 · <a href="./" class="hover:text-slate-400 transition-colors">首页</a> · <a href="guide.html" class="hover:text-slate-400 transition-colors">排查指南</a></p>
+    </footer>
+
+<script>
+'use strict';
+
+const TIMEOUT_MS = 180000;
+const CONCURRENCY = 3;
+const STORAGE_KEY = 'relay-check-v1';
+const PROTO_PATH = { openai: '/v1/chat/completions', anthropic: '/v1/messages' };
+
+const SUFFIX = '\n\n可以先写推理过程，最后单独一行按“答案：结果”的格式给出最终答案。';
+const NAMES = ['甲', '乙', '丙', '丁', '戊'];
+const WORDS = ['apple', 'river', 'orange', 'window', 'tiger', 'candle', 'mountain', 'pencil', 'garden', 'rocket', 'silver', 'bridge',
+    'cookie', 'planet', 'violin', 'forest', 'marble', 'engine', 'island', 'butter', 'dragon', 'lemon', 'castle', 'shadow'];
+
+const TOKEN_PROBE_PROMPT = 'The quick brown fox jumps over the lazy dog. 敏捷的棕色狐狸跳过了懒狗。' +
+    'function add(a, b) { return a + b; } SELECT id, name FROM users WHERE age >= 18; ' +
+    '2026-12-10 12:34:56 ¥1,234.56 λx.x+1 ∑∫√ 東京タワー 서울 🚀✨\n\n不用解释，只回复一个字：好';
+const IDENTITY_PROMPT = '你是哪家公司开发的哪个模型？请用一句话直接回答。';
+const STREAM_COUNT = 40;
+const STREAM_PROMPT = `从 1 数到 ${STREAM_COUNT}，数字之间用一个空格分隔，只输出数字。`;
+
+const $ = (id) => document.getElementById(id);
+let runCtl = null;
+let lastRun = null;
+
+// ---------- 题目生成 ----------
+
+function mulberry32(a) {
+    return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+const rint = (rnd, lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+const pick = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
+function shuffle(rnd, arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+}
+
+// 取最后一个“答案：”后面的内容；模型没按格式写时退回到最后一行
+function lastAnswer(text) {
+    const all = [...text.matchAll(/答案\s*[:：]\s*([^\n]+)/g)];
+    if (all.length) return all[all.length - 1][1].replace(/[*$\\]|boxed|[{}]/g, '').trim();
+    const lines = text.trim().split('\n').map((s) => s.trim()).filter(Boolean);
+    return lines.length ? lines[lines.length - 1].replace(/[*$\\]|boxed|[{}]/g, '').trim() : '';
+}
+function firstInt(s) {
+    const m = s.replace(/[,，\s]/g, '').match(/-?\d+/);
+    return m ? m[0].replace(/^(-?)0+(?=\d)/, '$1') : null;
+}
+const intChecker = (expected) => (text) => {
+    const got = lastAnswer(text);
+    return { got, ok: firstInt(got) === String(expected) };
+};
+const dateChecker = (expected) => (text) => {
+    const got = lastAnswer(text);
+    const m = got.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    const val = m ? `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}` : null;
+    return { got, ok: val === expected };
+};
+const listChecker = (expected) => (text) => {
+    const got = lastAnswer(text);
+    const words = got.toLowerCase().match(/[a-z]+/g) || [];
+    return { got, ok: words.join(',') === expected.join(',') };
+};
+const nameChecker = (expected) => (text) => {
+    const got = lastAnswer(text);
+    const hits = NAMES.filter((n) => got.includes(n));
+    return { got, ok: hits.length === 1 && hits[0] === expected };
+};
+const jsonChecker = (id, tags, sum) => (text) => {
+    const raw = text.trim();
+    let obj = null;
+    try { obj = JSON.parse(raw); } catch (e) { /* 格式不符就算错 */ }
+    const ok = !!obj && typeof obj === 'object' && Object.keys(obj).length === 3 && obj.id === id &&
+        Array.isArray(obj.tags) && obj.tags.join(',') === tags.join(',') && obj.sum === sum;
+    return { got: raw.length > 200 ? raw.slice(0, 200) + '…' : raw, ok };
+};
+
+const GENERATORS = [
+    (rnd) => {
+        const a = rint(rnd, 1000, 9999), b = rint(rnd, 1000, 9999), e = a * b;
+        return { kind: '四位数乘法', prompt: `计算 ${a} × ${b} 的精确结果。` + SUFFIX, expected: String(e), check: intChecker(e) };
+    },
+    (rnd) => {
+        const a = rint(rnd, 100, 999), b = rint(rnd, 100, 999), c = rint(rnd, 1000, 9999);
+        const d = pick(rnd, [17, 19, 23, 29, 31, 37, 41, 43, 47, 53]);
+        const e = (a * b + c) % d;
+        return { kind: '取余运算', prompt: `(${a} × ${b} + ${c}) 除以 ${d} 的余数是多少？` + SUFFIX, expected: String(e), check: intChecker(e) };
+    },
+    (rnd) => {
+        const letters = ['a', 'b', 'c', 'd', 'e'];
+        let s = '';
+        for (let i = 0; i < 40; i++) s += pick(rnd, letters);
+        const t = pick(rnd, letters);
+        const e = [...s].filter((ch) => ch === t).length;
+        return { kind: '字母计数', prompt: `字符串 ${s} 中，字母 ${t} 一共出现了多少次？` + SUFFIX, expected: String(e), check: intChecker(e) };
+    },
+    (rnd) => {
+        const y = rint(rnd, 1990, 2030), m = rint(rnd, 1, 12), d = rint(rnd, 1, 28), n = rint(rnd, 100, 999);
+        const dt = new Date(Date.UTC(y, m - 1, d) + n * 86400000);
+        const e = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+        return { kind: '日期推算', prompt: `${y} 年 ${m} 月 ${d} 日再过 ${n} 天是哪一天？按 YYYY-MM-DD 格式给出。` + SUFFIX, expected: e, check: dateChecker(e) };
+    },
+    (rnd) => {
+        const n = rint(rnd, 2000, 9999), e = n.toString(7);
+        return { kind: '进制转换', prompt: `把十进制数 ${n} 转换成七进制。` + SUFFIX, expected: e, check: intChecker(e) };
+    },
+    (rnd) => {
+        const words = shuffle(rnd, WORDS).slice(0, 9), e = words.slice().reverse();
+        return { kind: '列表倒序', prompt: `把下面这 9 个单词按相反顺序重新排列，用英文逗号分隔：${words.join(', ')}` + SUFFIX, expected: e.join(', '), check: listChecker(e) };
+    },
+    (rnd) => {
+        const order = shuffle(rnd, NAMES);
+        const facts = shuffle(rnd, [0, 1, 2, 3].map((i) => `${order[i]}比${order[i + 1]}高`));
+        const e = order[3];
+        return { kind: '关系推理', prompt: `甲、乙、丙、丁、戊五个人身高各不相同。已知：${facts.join('；')}。五个人里第二矮的是谁？` + SUFFIX, expected: e, check: nameChecker(e) };
+    },
+    (rnd) => {
+        const a = rint(rnd, 2, 9), b = rint(rnd, 3, 9), n = rint(rnd, 5, 8), m = pick(rnd, [97, 101, 103, 107, 109, 113]);
+        let x = a;
+        for (let i = 1; i <= n; i++) x = (x * b + i) % m;
+        const code = `x = ${a}\nfor i in range(1, ${n + 1}):\n    x = (x * ${b} + i) % ${m}\nprint(x)`;
+        return { kind: '代码执行', prompt: `下面这段 Python 代码的输出是什么？\n\n${code}` + SUFFIX, expected: String(x), check: intChecker(x) };
+    },
+    (rnd) => {
+        const id = rint(rnd, 1000, 9999), p = rint(rnd, 100, 999), q = rint(rnd, 100, 999);
+        const tags = shuffle(rnd, WORDS).slice(0, 5), sorted = tags.slice().sort();
+        const prompt = `只输出一个 JSON 对象，不要输出任何其他文字，也不要用代码块包裹。这个对象只有三个字段：id 是整数 ${id}；tags 是把这几个单词按字母顺序排好的数组：${tags.join(', ')}；sum 是 ${p} 加 ${q} 的结果（整数）。`;
+        return { kind: '格式遵循', prompt, expected: JSON.stringify({ id, tags: sorted, sum: p + q }), check: jsonChecker(id, sorted, p + q) };
+    },
+];
+
+function genQuestions(seed, rounds) {
+    const rnd = mulberry32(seed);
+    const list = [];
+    for (let r = 0; r < rounds; r++) for (const g of GENERATORS) list.push(g(rnd));
+    return list;
+}
+
+// ---------- 接口调用 ----------
+
+class ApiError extends Error {
+    constructor(kind, message, status) { super(message); this.kind = kind; this.status = status; }
+}
+
+function endpointUrl(base, proto) {
+    let u = base.trim().replace(/\/+$/, '');
+    if (/\/(chat\/completions|messages)$/.test(u)) return u;
+    return u.replace(/\/v1$/, '') + PROTO_PATH[proto];
+}
+
+function buildHeaders(ep) {
+    const h = { 'content-type': 'application/json' };
+    if (ep.proto === 'anthropic') {
+        h['x-api-key'] = ep.key;
+        h['anthropic-version'] = '2023-06-01';
+        h['anthropic-dangerous-direct-browser-access'] = 'true';
+    } else {
+        h['authorization'] = 'Bearer ' + ep.key;
+    }
+    return h;
+}
+
+function buildBody(ep, prompt, maxTokens, stream) {
+    const body = { model: ep.model, messages: [{ role: 'user', content: prompt }] };
+    if (ep.proto === 'openai' && ep.fix.useMaxCompletion) body.max_completion_tokens = maxTokens;
+    else body.max_tokens = maxTokens;
+    if (!ep.fix.noTemperature) body.temperature = 0;
+    if (stream) {
+        body.stream = true;
+        if (ep.proto === 'openai' && !ep.fix.noStreamOptions) body.stream_options = { include_usage: true };
+    }
+    return body;
+}
+
+// 部分模型或中转不接受 temperature、max_tokens、stream_options，按报错内容调整一次参数再试
+function adjustForError(ep, err) {
+    if (err.kind !== 'http' || (err.status !== 400 && err.status !== 422)) return false;
+    const m = err.message;
+    if (ep.proto === 'openai' && !ep.fix.noStreamOptions && /stream_options/i.test(m)) { ep.fix.noStreamOptions = true; return true; }
+    if (ep.proto === 'openai' && !ep.fix.useMaxCompletion && /max_tokens/i.test(m)) { ep.fix.useMaxCompletion = true; return true; }
+    if (!ep.fix.noTemperature && /temperature/i.test(m)) { ep.fix.noTemperature = true; return true; }
+    return false;
+}
+
+function requestSignal() {
+    const c = new AbortController();
+    const timer = setTimeout(() => c.abort(), TIMEOUT_MS);
+    const onStop = () => c.abort();
+    runCtl.signal.addEventListener('abort', onStop, { once: true });
+    return { signal: c.signal, done: () => { clearTimeout(timer); runCtl.signal.removeEventListener('abort', onStop); } };
+}
+
+async function post(ep, body, signal) {
+    let res;
+    try {
+        res = await fetch(ep.url, { method: 'POST', headers: buildHeaders(ep), body: JSON.stringify(body), signal });
+    } catch (e) {
+        if (e.name === 'AbortError') throw new ApiError('timeout', runCtl.signal.aborted ? '已停止' : '请求超时');
+        throw new ApiError('network', '请求没有成功发出，多半是这个端点不允许网页跨域调用（CORS），也可能是地址填错或网络不通');
+    }
+    if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        throw new ApiError('http', `HTTP ${res.status}：${text.slice(0, 300)}`, res.status);
+    }
+    return res;
+}
+
+function parseResponse(ep, j) {
+    if (ep.proto === 'anthropic') {
+        const text = (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+        return { text, model: j.model, inTok: j.usage?.input_tokens, outTok: j.usage?.output_tokens, shapeOk: Array.isArray(j.content) && !!j.usage };
+    }
+    const msg = j.choices?.[0]?.message;
+    let text = msg?.content ?? '';
+    if (Array.isArray(text)) text = text.map((p) => p.text || '').join('');
+    return { text: String(text), model: j.model, inTok: j.usage?.prompt_tokens, outTok: j.usage?.completion_tokens, shapeOk: !!msg && !!j.usage };
+}
+
+async function complete(ep, prompt, maxTokens) {
+    for (let attempt = 0; ; attempt++) {
+        const rs = requestSignal();
+        const t0 = performance.now();
+        try {
+            const res = await post(ep, buildBody(ep, prompt, maxTokens, false), rs.signal);
+            let j;
+            try { j = await res.json(); } catch (e) { throw new ApiError('format', '返回内容不是合法的 JSON'); }
+            return { ms: performance.now() - t0, ...parseResponse(ep, j) };
+        } catch (e) {
+            if (attempt < 3 && adjustForError(ep, e)) continue;
+            throw e;
+        } finally {
+            rs.done();
+        }
+    }
+}
+
+function streamPiece(ep, j) {
+    if (ep.proto === 'anthropic') {
+        if (j.type === 'content_block_delta') {
+            const d = j.delta || {};
+            return { text: d.type === 'text_delta' ? d.text || '' : '', any: !!(d.text || d.thinking) };
+        }
+        if (j.type === 'message_start') return { text: '', inTok: j.message?.usage?.input_tokens };
+        if (j.type === 'message_delta') return { text: '', outTok: j.usage?.output_tokens };
+        return { text: '' };
+    }
+    const d = j.choices?.[0]?.delta || {};
+    const t = typeof d.content === 'string' ? d.content : '';
+    return { text: t, any: !!(t || d.reasoning_content || d.reasoning), inTok: j.usage?.prompt_tokens, outTok: j.usage?.completion_tokens };
+}
+
+async function streamTest(ep) {
+    for (let attempt = 0; ; attempt++) {
+        const rs = requestSignal();
+        const t0 = performance.now();
+        let ttft = null, text = '', outTok = null;
+        try {
+            const res = await post(ep, buildBody(ep, STREAM_PROMPT, 1024, true), rs.signal);
+            const reader = res.body.getReader();
+            const dec = new TextDecoder();
+            let buf = '';
+            for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buf += dec.decode(value, { stream: true });
+                let idx;
+                while ((idx = buf.indexOf('\n')) >= 0) {
+                    const line = buf.slice(0, idx).trim();
+                    buf = buf.slice(idx + 1);
+                    if (!line.startsWith('data:')) continue;
+                    const data = line.slice(5).trim();
+                    if (!data || data === '[DONE]') continue;
+                    let j;
+                    try { j = JSON.parse(data); } catch (e) { continue; }
+                    const piece = streamPiece(ep, j);
+                    if (piece.any && ttft === null) ttft = performance.now() - t0;
+                    text += piece.text;
+                    if (piece.outTok != null) outTok = piece.outTok;
+                }
+            }
+            const total = performance.now() - t0;
+            const expected = Array.from({ length: STREAM_COUNT }, (_, i) => i + 1).join(' ');
+            const contentOk = text.replace(/[,，\s]+/g, ' ').trim() === expected;
+            let speed = null;
+            if (ttft !== null && total - ttft > 50) {
+                speed = outTok ? { value: outTok / ((total - ttft) / 1000), unit: 'token/秒' }
+                    : { value: text.length / ((total - ttft) / 1000), unit: '字符/秒' };
+            }
+            return { ttft, total, text, contentOk, speed };
+        } catch (e) {
+            if (attempt < 3 && adjustForError(ep, e)) continue;
+            throw e;
+        } finally {
+            rs.done();
+        }
+    }
+}
+
+async function pool(tasks, n) {
+    let next = 0;
+    const worker = async () => {
+        while (next < tasks.length && !runCtl.signal.aborted) await tasks[next++]();
+    };
+    await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, worker));
+}
+
+async function runEndpoint(ep, questions, tick) {
+    const r = { ep, answers: new Array(questions.length).fill(null) };
+    // 第一个请求同时用来确认能不能连通，连不上就不再发后面的请求
+    try {
+        r.probe = await complete(ep, TOKEN_PROBE_PROMPT, 64);
+    } catch (e) {
+        r.fatal = e;
+        tick(3 + questions.length);
+        return r;
+    }
+    tick(1);
+    try { r.identity = await complete(ep, IDENTITY_PROMPT, 300); } catch (e) { r.identityError = e.message; }
+    tick(1);
+    try { r.stream = await streamTest(ep); } catch (e) { r.streamError = e.message; }
+    tick(1);
+    await pool(questions.map((q, i) => async () => {
+        try {
+            const res = await complete(ep, q.prompt, 4096);
+            r.answers[i] = { ...res, ...q.check(res.text) };
+        } catch (e) {
+            r.answers[i] = { error: e.message, ok: false, got: '' };
+        }
+        tick(1);
+    }), CONCURRENCY);
+    return r;
+}
+
+// ---------- 结果展示 ----------
+
+function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+        if (k === 'class') el.className = v; else el.setAttribute(k, v);
+    }
+    for (const c of children.flat()) {
+        if (c == null) continue;
+        el.append(c instanceof Node ? c : String(c));
+    }
+    return el;
+}
+const sec = (ms) => (ms == null ? '—' : (ms / 1000).toFixed(1) + ' 秒');
+const clip = (s, n) => (s.length > n ? s.slice(0, n) + '…' : s);
+
+function summarize(r, total) {
+    if (r.fatal) return { fatal: r.fatal.message };
+    const answered = r.answers.filter(Boolean);
+    const ok = answered.filter((a) => a.ok).length;
+    const failed = answered.filter((a) => a.error).length;
+    const timed = answered.filter((a) => !a.error);
+    const avg = timed.length ? timed.reduce((s, a) => s + a.ms, 0) / timed.length : null;
+    const p = r.probe;
+    let streamText;
+    if (r.streamError) streamText = '失败：' + clip(r.streamError, 80);
+    else if (!r.stream) streamText = '未测';
+    else streamText = r.stream.contentOk ? '正常' : '内容和要求不符';
+    let modelText = p.model || '（未返回）';
+    // 带日期后缀的完整名（如 claude-sonnet-4-5-20250929）算作一致
+    if (p.model && !p.model.startsWith(r.ep.model) && !r.ep.model.startsWith(p.model)) modelText += '（和请求的名字不同）';
+    return {
+        accuracy: `${ok} / ${total}（${Math.round(ok / total * 100)}%）`,
+        accuracyPct: Math.round(ok / total * 100),
+        failed: String(failed),
+        avg: sec(avg),
+        ttft: r.stream ? sec(r.stream.ttft) : '—',
+        speed: r.stream?.speed ? `${r.stream.speed.value.toFixed(1)} ${r.stream.speed.unit}` : '—',
+        stream: streamText,
+        model: modelText,
+        tokens: p.inTok != null ? String(p.inTok) : '（未返回）',
+        shape: p.shapeOk ? '完整' : '缺少 usage 等字段',
+        identity: r.identity ? clip(r.identity.text.trim().replace(/\s+/g, ' '), 120) : (r.identityError ? '失败' : '—'),
+    };
+}
+
+const ROWS = [
+    ['accuracy', '正确率'],
+    ['failed', '请求失败的题数'],
+    ['avg', '平均每题耗时'],
+    ['ttft', '首字延迟（流式）'],
+    ['speed', '输出速度（流式）'],
+    ['stream', '流式输出'],
+    ['tokens', '固定文本的输入 token 数'],
+    ['model', '返回的模型名'],
+    ['shape', '返回字段'],
+    ['identity', '自报身份（仅供参考）'],
+];
+
+function renderResults(run) {
+    const { results, questions, seed } = run;
+    const sums = results.map((r) => summarize(r, questions.length));
+
+    const head = h('tr', {}, h('th', { class: 'text-left font-medium text-slate-400 py-2 pr-4' }, '指标'),
+        results.map((r) => h('th', { class: 'text-left font-medium text-white py-2 pr-4' }, `端点 ${r.ep.name}：${r.ep.model}`)));
+    const body = [];
+    if (sums.some((s) => s.fatal)) {
+        body.push(h('tr', { class: 'border-t border-slate-800' }, h('td', { class: 'py-2 pr-4 text-slate-400' }, '连接'),
+            sums.map((s) => h('td', { class: 'py-2 pr-4 ' + (s.fatal ? 'text-red-400' : 'text-slate-200') }, s.fatal || '正常'))));
+    }
+    for (const [key, label] of ROWS) {
+        if (sums.every((s) => s.fatal)) break;
+        body.push(h('tr', { class: 'border-t border-slate-800 align-top' }, h('td', { class: 'py-2 pr-4 text-slate-400 whitespace-nowrap' }, label),
+            sums.map((s) => h('td', { class: 'py-2 pr-4 text-slate-200' }, s.fatal ? '—' : s[key]))));
+    }
+    $('summary').replaceChildren(
+        h('p', { class: 'text-xs text-slate-500 mb-2' }, `题目种子 ${seed}，共 ${questions.length} 题。换别的种子可以得到另一组题。`),
+        h('table', { class: 'w-full text-sm' }, h('thead', {}, head), h('tbody', {}, body)));
+
+    const items = questions.map((q, i) => {
+        const marks = results.map((r) => {
+            const a = r.answers[i];
+            if (!a) return h('span', { class: 'text-slate-500' }, `${r.ep.name}：未完成`);
+            if (a.error) return h('span', { class: 'text-amber-400' }, `${r.ep.name}：请求失败`);
+            return h('span', { class: a.ok ? 'text-emerald-400' : 'text-red-400' }, `${r.ep.name}：${a.ok ? '对' : '错'}，${sec(a.ms)}`);
+        });
+        const blocks = results.map((r) => {
+            const a = r.answers[i];
+            const text = !a ? '未完成' : a.error ? a.error : a.text;
+            return h('div', { class: 'space-y-1' },
+                h('p', { class: 'text-xs text-slate-500' }, `端点 ${r.ep.name} 的回答${a && !a.error ? `（提取到的答案：${a.got || '无'}）` : ''}`),
+                h('pre', { class: 'answer text-xs bg-slate-900 rounded-lg p-3 text-slate-300 max-h-80 overflow-auto' }, text));
+        });
+        return h('details', { class: 'bg-slate-900/30 border border-slate-800 rounded-xl' },
+            h('summary', { class: 'flex flex-wrap items-center gap-x-4 gap-y-1 p-3 cursor-pointer text-sm' },
+                h('span', { class: 'text-white font-medium' }, `${i + 1}. ${q.kind}`),
+                h('span', { class: 'text-slate-500 text-xs' }, '标准答案：' + clip(q.expected, 60)), marks),
+            h('div', { class: 'px-3 pb-3 space-y-3' },
+                h('p', { class: 'text-xs text-slate-500' }, '题目'),
+                h('pre', { class: 'answer text-xs bg-slate-900 rounded-lg p-3 text-slate-400' }, q.prompt),
+                blocks));
+    });
+    $('details').replaceChildren(...items);
+    $('results').classList.remove('hidden');
+    return sums;
+}
+
+function toMarkdown(run) {
+    const { results, questions, seed } = run;
+    const sums = results.map((r) => summarize(r, questions.length));
+    const lines = [`中转站模型检测结果（题目种子 ${seed}，共 ${questions.length} 题）`, ''];
+    lines.push('| 指标 | ' + results.map((r) => `端点 ${r.ep.name}：${r.ep.model}`).join(' | ') + ' |');
+    lines.push('|---|' + results.map(() => '---|').join(''));
+    for (const [key, label] of ROWS) {
+        if (key === 'identity') continue;
+        lines.push(`| ${label} | ` + sums.map((s) => (s.fatal ? '连接失败' : s[key]).replace(/\|/g, '/')).join(' | ') + ' |');
+    }
+    lines.push('', '检测工具：https://arismemo.github.io/antigravity-proxy-landing/check.html');
+    return lines.join('\n');
+}
+
+// ---------- 表单与流程 ----------
+
+function readEndpoint(prefix, name) {
+    const proto = $(prefix + '-proto').value;
+    const base = $(prefix + '-base').value.trim();
+    const key = $(prefix + '-key').value.trim();
+    const model = $(prefix + '-model').value.trim();
+    if (!base || !key || !model) return { error: `端点 ${name} 的接口地址、密钥和模型名都要填写` };
+    if (!/^https?:\/\//i.test(base)) return { error: `端点 ${name} 的接口地址要以 http:// 或 https:// 开头` };
+    return { name, proto, key, model, url: endpointUrl(base, proto), fix: {} };
+}
+
+function saveForm() {
+    const remember = $('remember').checked;
+    const ep = (p) => ({ proto: $(p + '-proto').value, base: $(p + '-base').value, model: $(p + '-model').value, key: remember ? $(p + '-key').value : '' });
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ a: ep('a'), b: ep('b'), compare: $('compare').checked, remember }));
+    } catch (e) { /* 隐私模式下 localStorage 可能不可用 */ }
+}
+
+function loadForm() {
+    let s = null;
+    try { s = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'); } catch (e) { s = null; }
+    if (s) {
+        for (const p of ['a', 'b']) {
+            const v = s[p] || {};
+            if (v.proto) $(p + '-proto').value = v.proto;
+            $(p + '-base').value = v.base || '';
+            $(p + '-model').value = v.model || '';
+            $(p + '-key').value = v.key || '';
+        }
+        $('compare').checked = !!s.compare;
+        $('remember').checked = !!s.remember;
+    }
+    $('seed').value = String(rint(Math.random, 1, 999999));
+    syncCompare();
+}
+
+function syncCompare() {
+    const on = $('compare').checked;
+    for (const id of ['b-proto', 'b-base', 'b-key', 'b-model']) $(id).disabled = !on;
+}
+
+function track(name, data) {
+    try { if (window.umami) window.umami.track(name, data); } catch (e) { /* 统计失败不影响检测 */ }
+}
+
+function setRunning(running) {
+    $('start').disabled = running;
+    $('start').classList.toggle('opacity-50', running);
+    $('stop').classList.toggle('hidden', !running);
+}
+
+async function start() {
+    const err = $('form-error');
+    err.classList.add('hidden');
+    const eps = [readEndpoint('a', 'A')];
+    if ($('compare').checked) eps.push(readEndpoint('b', 'B'));
+    const bad = eps.find((e) => e.error);
+    if (bad) { err.textContent = bad.error; err.classList.remove('hidden'); return; }
+    let seed = parseInt($('seed').value, 10);
+    if (!(seed >= 1 && seed <= 999999)) { seed = rint(Math.random, 1, 999999); $('seed').value = String(seed); }
+    const rounds = parseInt($('rounds').value, 10) || 1;
+    saveForm();
+
+    const questions = genQuestions(seed, rounds);
+    const totalSteps = eps.length * (3 + questions.length);
+    let done = 0;
+    const tick = (n) => {
+        done += n;
+        const pct = Math.min(100, Math.round(done / totalSteps * 100));
+        $('progress-bar').style.width = pct + '%';
+        $('progress-text').textContent = `已完成 ${Math.min(done, totalSteps)} / ${totalSteps} 个请求`;
+    };
+
+    runCtl = new AbortController();
+    setRunning(true);
+    $('results').classList.add('hidden');
+    $('progress').classList.remove('hidden');
+    tick(0);
+    track('check-run', { proto: eps.map((e) => e.proto).join('+'), compare: eps.length > 1, rounds });
+
+    const results = await Promise.all(eps.map((ep) => runEndpoint(ep, questions, tick)));
+    lastRun = { results, questions, seed };
+    const sums = renderResults(lastRun);
+    setRunning(false);
+    $('progress-text').textContent = runCtl.signal.aborted ? '已停止，下面是已完成部分的结果' : '检测完成';
+
+    const fatal = results.find((r) => r.fatal);
+    if (fatal) track('check-fail', { kind: fatal.fatal.kind || 'unknown' });
+    else if (!runCtl.signal.aborted) track('check-done', { accuracy: Math.round(sums[0].accuracyPct / 10) * 10 });
+}
+
+$('start').addEventListener('click', start);
+$('stop').addEventListener('click', () => runCtl && runCtl.abort());
+$('compare').addEventListener('change', syncCompare);
+$('reseed').addEventListener('click', () => { $('seed').value = String(rint(Math.random, 1, 999999)); });
+$('remember').addEventListener('change', saveForm);
+$('copy').addEventListener('click', async () => {
+    if (!lastRun) return;
+    try {
+        await navigator.clipboard.writeText(toMarkdown(lastRun));
+        $('copy').textContent = '已复制';
+    } catch (e) {
+        $('copy').textContent = '复制失败';
+    }
+    track('check-copy');
+    setTimeout(() => { $('copy').textContent = '复制为 Markdown'; }, 1500);
+});
+loadForm();
+</script>
+</body>
+</html>
