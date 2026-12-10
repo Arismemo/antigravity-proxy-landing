@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Fix Antigravity "Agent terminated due to error" - Developer Proxy</title>
-    <meta name="description" content="Dedicated low-latency proxy optimized for Antigravity and Claude Opus. Fix Agent terminated due to error caused by network timeouts. Free 1-day trial.">
-    <meta name="keywords" content="Antigravity, Agent terminated due to error, Agent execution terminated due to error, Claude Opus, proxy, MCP timeout, AI coding tool, network error fix">
+    <title>Fix Antigravity "Agent terminated due to error" - Troubleshooting</title>
+    <meta name="description" content="How to troubleshoot Agent terminated due to error in Antigravity with Claude Opus: MCP conflicts, oversized context, and proxies that drop long-lived streaming connections.">
+    <meta name="keywords" content="Antigravity, Agent terminated due to error, Agent execution terminated due to error, Claude Opus, MCP timeout, proxy timeout, AI coding tool, network error fix">
     <link rel="canonical" href="https://arismemo.github.io/antigravity-proxy-landing/en.html">
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="alternate" hreflang="zh" href="https://arismemo.github.io/antigravity-proxy-landing/">
@@ -14,14 +14,14 @@
     <link rel="preconnect" href="https://cloud.umami.is" crossorigin>
     <!-- Open Graph -->
     <meta property="og:title" content="Fix Antigravity Agent terminated due to error">
-    <meta property="og:description" content="Low-latency proxy optimized for Claude Opus long connections. Free 1-day trial.">
+    <meta property="og:description" content="MCP conflicts, oversized context, and dropped streaming connections: causes and a 7-step troubleshooting checklist.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://arismemo.github.io/antigravity-proxy-landing/en.html">
     <meta property="og:image" content="https://arismemo.github.io/antigravity-proxy-landing/og_image.png">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Fix Antigravity Agent terminated due to error">
-    <meta name="twitter:description" content="Low-latency proxy optimized for Claude Opus long connections. Free 1-day trial.">
+    <meta name="twitter:description" content="MCP conflicts, oversized context, and dropped streaming connections: causes and a 7-step troubleshooting checklist.">
     <meta name="twitter:image" content="https://arismemo.github.io/antigravity-proxy-landing/og_image.png">
 
     <!-- Structured Data -->
@@ -35,7 +35,7 @@
           "name": "How to fix Antigravity Agent terminated due to error?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "This error is usually caused by network instability and timeouts during long Claude Opus sessions. Common fixes include: 1) Disable MCP servers to rule out tool conflicts (especially Firebase MCP Tool #15), 2) Reset Antigravity onboarding, 3) Clear local cache, 4) Use a proxy optimized for long-lived SSE connections with timeout thresholds of 10+ minutes."
+            "text": "Common fixes include: 1) Disable MCP servers to rule out tool conflicts (especially Firebase MCP Tool #15), 2) Reset Antigravity onboarding, 3) Clear local cache, 4) Reduce the size of each request, 5) Check whether your proxy drops long-lived SSE connections and raise its idle timeout to 10+ minutes."
           }
         },
         {
@@ -43,15 +43,7 @@
           "name": "Why does Claude Opus keep failing in Antigravity?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Claude Opus uses Server-Sent Events (SSE) for streaming responses, which can last 30 seconds to 5 minutes for complex code generation. If your proxy has a short idle timeout (typically 30-60 seconds), the connection gets dropped mid-stream, triggering Agent terminated due to error. A proxy with 10+ minute timeout thresholds solves this."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "How to get a free trial?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Contact @LIUKUN4321 on Telegram to receive a 1-day free trial subscription link. Import it into Clash or V2ray client to start using immediately."
+            "text": "Claude Opus uses Server-Sent Events (SSE) for streaming responses, which can last 30 seconds to 5 minutes for complex code generation. If your proxy has a short idle timeout (typically 30-60 seconds), the connection gets dropped mid-stream, triggering Agent terminated due to error."
           }
         }
       ]
@@ -62,11 +54,6 @@
     <script defer src="https://cloud.umami.is/script.js" data-website-id="534624a0-37f6-4d8e-a08b-5ac62aa3c696"></script>
     <style>
         body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-        .glass-panel {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(10px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-        }
         .gradient-text {
             background: linear-gradient(135deg, #60A5FA, #C084FC);
             -webkit-background-clip: text;
@@ -79,31 +66,33 @@
     </style>
 </head>
 <body class="bg-slate-950 text-slate-200 min-h-screen flex flex-col relative">
-    
+
     <!-- Background -->
-    <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-900 rounded-full mix-blend-multiply filter blur-[128px] opacity-50 animate-blob" aria-hidden="true"></div>
-    <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-900 rounded-full mix-blend-multiply filter blur-[128px] opacity-50 animate-blob" aria-hidden="true"></div>
+    <div class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div class="absolute top-[-10%] left-[-10%] w-96 h-96 bg-blue-900 rounded-full mix-blend-multiply filter blur-[128px] opacity-50 animate-blob" aria-hidden="true"></div>
+        <div class="absolute bottom-[-10%] right-[-10%] w-96 h-96 bg-purple-900 rounded-full mix-blend-multiply filter blur-[128px] opacity-50 animate-blob" aria-hidden="true"></div>
+    </div>
 
     <!-- Language switcher -->
     <nav class="z-10 px-6 py-3 flex justify-end max-w-6xl mx-auto w-full">
-        <a href="./" class="text-xs text-slate-500 hover:text-slate-300 transition-colors">🇨🇳 中文版</a>
+        <a href="./" class="text-xs text-slate-500 hover:text-slate-300 transition-colors">中文版</a>
     </nav>
 
     <main class="z-10 flex-1 flex flex-col lg:flex-row items-center justify-center gap-8 lg:gap-12 px-6 py-6 max-w-6xl mx-auto w-full">
-        
-        <!-- Left: Problem + Value -->
+
+        <!-- Left: the error -->
         <section class="flex-1 text-center lg:text-left space-y-4">
             <div class="inline-flex items-center space-x-2 bg-red-500/10 text-red-400 px-3 py-1.5 rounded-full text-xs font-medium border border-red-500/20">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
                 <span>Agent terminated due to error</span>
             </div>
-            
+
             <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                Tired of <span class="gradient-text">Claude Opus Dropping Out?</span>
+                Antigravity keeps failing? <span class="gradient-text">Here's how to debug it</span>
             </h1>
-            
+
             <p class="text-sm sm:text-base text-slate-400 max-w-xl leading-relaxed">
-                Getting <code class="text-red-400 bg-red-500/10 px-1 py-0.5 rounded text-sm">Agent terminated due to error</code> in Antigravity? Our proxy is purpose-built for <span class="gradient-text font-semibold">long-lived AI connections</span> — SSE streams, MCP tool calls, and multi-minute Claude Opus sessions.
+                <code class="text-red-400 bg-red-500/10 px-1 py-0.5 rounded text-sm">Agent terminated due to error</code> usually comes from one of three things: conflicting MCP servers, oversized context in a single request, or a proxy that drops long-lived streaming connections.
             </p>
 
             <!-- Error screenshot -->
@@ -114,73 +103,31 @@
                 </picture>
                 <div class="absolute -bottom-2 -right-2 bg-red-500/90 text-white text-xs font-medium px-2.5 py-1 rounded-lg shadow">Look familiar?</div>
             </figure>
-
-            <!-- Value props -->
-            <div class="flex gap-3 pt-1">
-                <div class="glass-panel p-3 rounded-xl flex-1">
-                    <div class="flex items-center gap-1.5 mb-1">
-                        <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                        <h3 class="text-xs font-semibold text-white">Long Connection Keep-Alive</h3>
-                    </div>
-                    <p class="text-slate-500 text-xs">10+ min timeout for SSE/WebSocket</p>
-                </div>
-                <div class="glass-panel p-3 rounded-xl flex-1">
-                    <div class="flex items-center gap-1.5 mb-1">
-                        <svg class="w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                        <h3 class="text-xs font-semibold text-white">Low Latency</h3>
-                    </div>
-                    <p class="text-slate-500 text-xs">&lt;100ms to Anthropic API</p>
-                </div>
-            </div>
         </section>
 
-        <!-- Right: Pricing + CTA -->
-        <aside class="w-full max-w-sm flex-shrink-0">
-            <div class="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 p-6 rounded-2xl shadow-2xl relative">
-                <div class="absolute top-0 right-0 transform translate-x-2 -translate-y-3 z-20">
-                    <span class="bg-emerald-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg whitespace-nowrap animate-pulse">🎁 Free 1-Day Trial</span>
-                </div>
-                <h2 class="text-lg font-bold text-white mb-1">Developer Proxy</h2>
-                <div class="flex items-baseline justify-center space-x-1 my-3">
-                    <span class="text-4xl font-extrabold text-white">¥99</span>
-                    <span class="text-slate-400 text-sm">/mo</span>
-                </div>
-                <p class="text-xs text-slate-500 text-center mb-3">Try first, pay only if satisfied</p>
-                
-                <div class="space-y-2 text-xs text-slate-300 mb-5">
-                    <p class="flex items-center"><svg class="w-3.5 h-3.5 text-emerald-400 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> 1-day free trial, no payment needed</p>
-                    <p class="flex items-center"><svg class="w-3.5 h-3.5 text-emerald-400 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Compatible with Clash / V2ray</p>
-                    <p class="flex items-center"><svg class="w-3.5 h-3.5 text-emerald-400 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Unlimited bandwidth</p>
-                </div>
+        <!-- Right: entry points -->
+        <aside class="w-full max-w-sm flex-shrink-0 space-y-4">
+            <a href="guide.html" data-umami-event="home-en-guide" class="block bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-blue-500/50 p-6 rounded-2xl shadow-2xl transition-colors">
+                <h2 class="text-lg font-bold text-white mb-2">7-step troubleshooting guide</h2>
+                <p class="text-sm text-slate-400 leading-relaxed">From disabling MCP servers and clearing cache to measuring latency and proxy timeouts, collected from Reddit, GitHub Issues and V2EX. (Chinese)</p>
+                <span class="inline-block mt-3 text-sm text-blue-400">Read the guide →</span>
+            </a>
 
-                <a href="https://t.me/LIUKUN4321" target="_blank" rel="noopener noreferrer" class="group relative block w-full text-center py-3 px-4 rounded-xl font-semibold text-white bg-gradient-to-r from-[#2AABEE] to-[#229ED9] hover:from-[#229ED9] hover:to-[#1E8ECB] shadow-lg shadow-sky-500/25 hover:shadow-sky-500/40 transition-all duration-300 focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none">
-                    <span class="flex items-center justify-center gap-2">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0h-.056zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-                        Start Free Trial
-                    </span>
-                    <span class="block text-xs text-sky-100/70 mt-0.5">Contact @LIUKUN4321 on Telegram</span>
-                </a>
-                <details class="mt-3 text-center">
-                    <summary class="text-xs text-slate-500 cursor-pointer hover:text-slate-400 transition-colors">Button not working? Scan QR code ↓</summary>
-                    <a href="https://t.me/LIUKUN4321" target="_blank" rel="noopener noreferrer" class="inline-block mt-2">
-                        <picture>
-                            <source srcset="telegram_qr.webp" type="image/webp">
-                            <img src="telegram_qr.png" alt="Telegram QR code @LIUKUN4321" class="w-28 h-28 mx-auto rounded-lg border border-slate-700/50" width="112" height="112">
-                        </picture>
-                    </a>
-                </details>
-            </div>
+            <a href="check.html" data-umami-event="home-en-check" class="block bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 hover:border-purple-500/50 p-6 rounded-2xl shadow-2xl transition-colors">
+                <h2 class="text-lg font-bold text-white mb-2">API relay model checker</h2>
+                <p class="text-sm text-slate-400 leading-relaxed">Suspect your API relay swapped in a cheaper model? Run questions with known answers against your endpoint straight from the browser and check accuracy, latency and compatibility. Your key never touches a third-party server. (Chinese)</p>
+                <span class="inline-block mt-3 text-sm text-purple-400">Open the checker →</span>
+            </a>
+
+            <p class="text-xs text-slate-500 leading-relaxed px-1">The proxy service previously offered on this site was discontinued in 2026. The troubleshooting guide will stay online.</p>
         </aside>
     </main>
 
     <!-- Footer -->
     <footer class="z-10 px-6 pb-4 max-w-6xl mx-auto w-full">
         <div class="flex flex-col sm:flex-row gap-3 text-xs text-slate-500">
-            <p class="flex-1"><span class="text-slate-400 font-medium">How to try?</span> Contact us on Telegram to get an instant 1-day free subscription link. Import into Clash/V2ray.</p>
-            <p class="flex-1"><span class="text-slate-400 font-medium">Guaranteed?</span> Optimized for network timeout issues. Completely free during trial.</p>
-        </div>
-        <div class="mt-3 text-center">
-            <a href="guide.html" class="text-xs text-blue-400/60 hover:text-blue-400 transition-colors">📖 Read the full troubleshooting guide: 7-step fix for Agent terminated due to error</a>
+            <p class="flex-1"><span class="text-slate-400 font-medium">Where to start?</span> Disable all MCP servers first. It takes seconds. If the error persists, move on to network and proxy checks.</p>
+            <p class="flex-1"><span class="text-slate-400 font-medium">Switched nodes and still failing?</span> Many proxies drop idle connections after 30-60 seconds, while a long Claude response can take minutes. The fix is a longer idle timeout, not just a faster node.</p>
         </div>
     </footer>
 
